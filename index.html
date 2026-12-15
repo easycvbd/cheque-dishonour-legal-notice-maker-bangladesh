@@ -40,22 +40,47 @@ button{border:0;border-radius:9px;padding:11px 18px;font:inherit;font-weight:700
 #preview .top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 #preview table{width:100%;border-collapse:collapse;margin:12px 0}
 #preview td{border:1px solid #c9c2ab;padding:7px 10px;vertical-align:top}
-#preview td:first-child{width:42%;font-weight:700;background:#faf6e9}
+#preview td:nth-child(odd){width:21%;font-weight:700;background:#faf6e9}
 .siggrid{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:26px}
+.partygrid{display:grid;grid-template-columns:1fr 1fr;gap:26px}
 .sigline{border-top:1.5px dotted #333;margin-top:52px;padding-top:6px}
 .small{font-size:13.5px;color:#44515c}
+.witness-title{margin-top:30px}.copyto{margin-top:26px}
 section{max-width:1240px;margin:0 auto 26px;padding:0 14px}
 details{background:#fff;border-radius:10px;padding:14px 18px;margin:10px 0;box-shadow:0 2px 10px rgba(0,0,0,.05)}
 footer{text-align:center;padding:24px;color:#5b6b76;font-size:14px}
 a{color:#0b6e99}
-@media(max-width:900px){.wrap{grid-template-columns:1fr}.row,.siggrid{grid-template-columns:1fr}#preview{padding:22px 18px}}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}.row,.siggrid,.partygrid{grid-template-columns:1fr}#preview{padding:22px 18px}}
+/* Compact print: whole notice on ONE A4 page (tested with filled sample) */
+#preview.fit-measure{width:188mm;border:0;padding:0;min-height:auto;font-size:10pt;line-height:1.30}
+#preview.fit-measure h2{font-size:15pt;margin:0 0 6px}
+#preview.fit-measure p{margin:3px 0}
+#preview.fit-measure .top{font-size:9.5pt}
+#preview.fit-measure table{margin:6px 0}
+#preview.fit-measure td{padding:2.5px 6px;font-size:10pt;line-height:1.35}
+#preview.fit-measure .siggrid{grid-template-columns:1fr 1fr;gap:18px;margin-top:8px}
+#preview.fit-measure .sigline{margin-top:16px;padding-top:3px}
+#preview.fit-measure .small{font-size:9.5pt;line-height:1.35}
+#preview.fit-measure .witness-title{margin-top:10px}
+#preview.fit-measure .copyto{margin-top:8px}
+#preview.fit-measure .partygrid{gap:18px}
 @media print{
- @page{size:A4;margin:18mm 16mm}
+ @page{size:A4;margin:10mm 11mm}
  header,form,.actions,section,footer,.note,.no-print{display:none!important}
- body{background:#fff}.wrap{display:block;margin:0;padding:0;max-width:none}
+ body{background:#fff;line-height:1.38}.wrap{display:block;margin:0;padding:0;max-width:none}
  .card{box-shadow:none;padding:0;border-radius:0}
- #preview{border:0;padding:0;min-height:auto;font-size:14.5px}
- .siggrid{grid-template-columns:1fr 1fr}
+ #preview{border:0;padding:0;min-height:auto;font-size:10pt;line-height:1.30}
+ #preview h2{font-size:15pt;margin:0 0 6px}
+ #preview p{margin:3px 0}
+ #preview .top{font-size:9.5pt}
+ #preview table{margin:6px 0;page-break-inside:avoid}
+ #preview td{padding:2.5px 6px;font-size:10pt;line-height:1.35}
+ .siggrid{grid-template-columns:1fr 1fr;gap:18px;margin-top:8px;page-break-inside:avoid}
+ .sigline{margin-top:16px;padding-top:3px}
+ .small{font-size:9.5pt;line-height:1.35}
+ .witness-title{margin-top:10px}
+ .copyto{margin-top:8px}
+ .partygrid{gap:18px}
 }
 </style>
 </head>
@@ -192,7 +217,7 @@ a{color:#0b6e99}
 </fieldset>
 
 <div class="actions">
-<button type="button" class="primary" onclick="window.print()">প্রিন্ট / PDF সংরক্ষণ</button>
+<button type="button" class="primary" onclick="printNotice()">প্রিন্ট / PDF সংরক্ষণ</button>
 <button type="button" class="ghost" id="copyBtn">লেখা কপি করুন</button>
 </div>
 <div class="note">এটি একটি সাধারণ খসড়া ফরম্যাট মাত্র, আইনি পরামর্শ নয়। নোটিশ পাঠানোর আগে একজন আইনজীবীকে দিয়ে খসড়াটি যাচাই করে নেওয়া ভালো। আপনার দেওয়া তথ্য এই পেজের বাইরে কোথাও পাঠানো হয় না।</div>
@@ -249,23 +274,22 @@ $('useAdvocate').addEventListener('change',e=>{$('advocateFields').hidden=!e.tar
 function personBlock(title,name,father,mother,present,permanent,nid,mobile,email){
  let lines=[];
  if(name)lines.push('<strong>'+esc(name)+'</strong>');
- if(father)lines.push('পিতা: '+esc(father));
- if(mother)lines.push('মাতা: '+esc(mother));
+ const parents=[father?'পিতা: '+esc(father):'',mother?'মাতা: '+esc(mother):''].filter(Boolean).join(' &nbsp;|&nbsp; ');
+ if(parents)lines.push(parents);
  if(present)lines.push('বর্তমান ঠিকানা: '+esc(present));
  if(permanent)lines.push('স্থায়ী ঠিকানা: '+esc(permanent));
- if(nid)lines.push('জাতীয় পরিচয়পত্র নম্বর: '+esc(nid));
- if(mobile)lines.push('মোবাইল: '+esc(mobile));
- if(email)lines.push('ই-মেইল: '+esc(email));
+ const contact=[nid?'জাতীয় পরিচয়পত্র নম্বর: '+esc(nid):'',mobile?'মোবাইল: '+esc(mobile):'',email?'ই-মেইল: '+esc(email):''].filter(Boolean).join(' &nbsp;|&nbsp; ');
+ if(contact)lines.push(contact);
  return '<p><strong>'+title+'</strong><br>'+(lines.length?lines.join('<br>'):dots(30))+'</p>';
 }
 function witnessBlock(n,p){
  const name=v(p+'Name'),father=v(p+'Father'),addr=v(p+'Address'),nid=v(p+'Nid'),mob=v(p+'Mobile');
  let lines=[];
- if(name)lines.push('নাম: <strong>'+esc(name)+'</strong>');
- if(father)lines.push('পিতা: '+esc(father));
+ const nf=[name?'নাম: <strong>'+esc(name)+'</strong>':'',father?'পিতা: '+esc(father):''].filter(Boolean).join(' &nbsp;|&nbsp; ');
+ if(nf)lines.push(nf);
  if(addr)lines.push('ঠিকানা: '+esc(addr));
- if(nid)lines.push('জাতীয় পরিচয়পত্র নম্বর: '+esc(nid));
- if(mob)lines.push('মোবাইল: '+esc(mob));
+ const cm=[nid?'জাতীয় পরিচয়পত্র নম্বর: '+esc(nid):'',mob?'মোবাইল: '+esc(mob):''].filter(Boolean).join(' &nbsp;|&nbsp; ');
+ if(cm)lines.push(cm);
  return '<div><p><strong>সাক্ষী '+n+'</strong></p>'+(lines.length?'<p class="small">'+lines.join('<br>')+'</p>':'')
   +'<div class="sigline">সাক্ষীর স্বাক্ষর</div><p class="small">তারিখ: '+dots(16)+'</p></div>';
 }
@@ -277,31 +301,29 @@ function render(){
  let h='';
  h+='<div class="top"><span>'+(v('refNo')?'সূত্র: '+esc(v('refNo')):'')+'</span><span>'+(v('noticeDate')?'তারিখ: '+fmtDate(v('noticeDate')):'')+(v('noticePlace')?' &nbsp;|&nbsp; স্থান: '+esc(v('noticePlace')):'')+'</span></div>';
  h+='<h2>আইনি নোটিশ (Legal Notice)</h2>';
- h+=personBlock('নোটিশ গ্রহীতা:',v('rName'),v('rFather'),'',v('rAddress'),'', '',v('rMobile'),'');
- h+=personBlock('নোটিশদাতা:',v('sName'),v('sFather'),v('sMother'),v('sPresent'),v('sPermanent'),v('sNid'),v('sMobile'),v('sEmail'));
+ h+='<div class="partygrid">'
+  +personBlock('নোটিশ গ্রহীতা:',v('rName'),v('rFather'),'',v('rAddress'),'', '',v('rMobile'),'')
+  +personBlock('নোটিশদাতা:',v('sName'),v('sFather'),v('sMother'),v('sPresent'),v('sPermanent'),v('sNid'),v('sMobile'),v('sEmail'))
+  +'</div>';
  h+='<p>মহোদয়,</p>';
  h+='<p>আমার মক্কেল/আমি, উপরোক্ত নোটিশদাতার পক্ষ থেকে আপনাকে জানানো যাচ্ছে যে, '
    +(v('dueType')?' <strong>'+esc(v('dueType'))+'</strong> সংক্রান্ত পাওনার বিপরীতে ':'পাওনার বিপরীতে ')
    +'আপনি নিম্নোক্ত চেকটি প্রদান করেছিলেন:</p>';
  h+='<table>'
-  +'<tr><td>চেক নম্বর</td><td>'+(esc(v('chqNo'))||dots())+'</td></tr>'
-  +'<tr><td>ব্যাংক ও শাখা</td><td>'+(esc([v('bankName'),v('branch')].filter(Boolean).join(', '))||dots())+'</td></tr>'
-  +(v('accNo')?'<tr><td>হিসাব নম্বর</td><td>'+esc(v('accNo'))+'</td></tr>':'')
-  +'<tr><td>টাকার পরিমাণ</td><td>'+(amt?'টাকা '+amt+'/-':'টাকা '+dots(14))+(words?' (কথায়: '+esc(words)+')':'')+'</td></tr>'
-  +(v('issueDate')?'<tr><td>চেক প্রদানের তারিখ</td><td>'+fmtDate(v('issueDate'))+'</td></tr>':'')
-  +(v('presentDate')?'<tr><td>ব্যাংকে উপস্থাপনের তারিখ</td><td>'+fmtDate(v('presentDate'))+'</td></tr>':'')
-  +'<tr><td>ডিজঅনারের তারিখ</td><td>'+(v('dishonourDate')?fmtDate(v('dishonourDate')):dots())+'</td></tr>'
-  +'<tr><td>ডিজঅনারের কারণ</td><td>'+(esc(reason)||dots(28))+'</td></tr>'
-  +(v('memoRef')?'<tr><td>ব্যাংক মেমো / রেফারেন্স</td><td>'+esc(v('memoRef'))+'</td></tr>':'')
+  +'<tr><td>চেক নম্বর</td><td>'+(esc(v('chqNo'))||dots())+'</td><td>হিসাব নম্বর</td><td>'+(esc(v('accNo'))||dots())+'</td></tr>'
+  +'<tr><td>ব্যাংকের নাম</td><td>'+(esc(v('bankName'))||dots())+'</td><td>শাখা</td><td>'+(esc(v('branch'))||dots())+'</td></tr>'
+  +'<tr><td>টাকার পরিমাণ</td><td colspan="3">'+(amt?'টাকা '+amt+'/-':'টাকা '+dots(14))+(words?' (কথায়: '+esc(words)+')':'')+'</td></tr>'
+  +'<tr><td>চেক প্রদানের তারিখ</td><td>'+(v('issueDate')?fmtDate(v('issueDate')):dots())+'</td><td>ব্যাংকে উপস্থাপন</td><td>'+(v('presentDate')?fmtDate(v('presentDate')):dots())+'</td></tr>'
+  +'<tr><td>ডিজঅনারের তারিখ</td><td>'+(v('dishonourDate')?fmtDate(v('dishonourDate')):dots())+'</td><td>ব্যাংক মেমো / রেফারেন্স</td><td>'+(esc(v('memoRef'))||dots())+'</td></tr>'
+  +'<tr><td>ডিজঅনারের কারণ</td><td colspan="3">'+(esc(reason)||dots(28))+'</td></tr>'
   +'</table>';
  if(v('background'))h+='<p><strong>পাওনার বিবরণ:</strong> '+esc(v('background'))+'</p>';
  if(v('reminder'))h+='<p><strong>পূর্ববর্তী তাগাদা:</strong> '+esc(v('reminder'))+'</p>';
- h+='<p>উক্ত চেকটি যথাসময়ে ব্যাংকে উপস্থাপন করা হলে উপরোক্ত কারণে তা ডিজঅনার (অসম্মানিত) হয় এবং পাওনা অর্থ আজও পরিশোধ করা হয়নি।</p>';
- h+='<p>অতএব, এই নোটিশ প্রাপ্তির <strong>'+(v('payDays')?esc(v('payDays'))+' দিনের':'নির্ধারিত সময়ের')+'</strong> মধ্যে '
+ h+='<p>উক্ত চেকটি যথাসময়ে ব্যাংকে উপস্থাপন করা হলে উপরোক্ত কারণে তা ডিজঅনার (অসম্মানিত) হয় এবং পাওনা অর্থ আজও পরিশোধ করা হয়নি। অতএব, এই নোটিশ প্রাপ্তির <strong>'+(v('payDays')?esc(v('payDays'))+' দিনের':'নির্ধারিত সময়ের')+'</strong> মধ্যে '
    +(amt?'টাকা '+amt+'/-'+(words?' (কথায়: '+esc(words)+')':''):'সম্পূর্ণ পাওনা অর্থ')
    +(v('payMethod')?' <strong>'+esc(v('payMethod'))+'</strong> মাধ্যমে':'')
    +' পরিশোধ করার জন্য আপনাকে অনুরোধ/নির্দেশ দেওয়া হলো। নির্ধারিত সময়ে পরিশোধ না করলে পাওনা আদায়ে প্রচলিত আইন অনুযায়ী প্রয়োজনীয় ব্যবস্থা গ্রহণ করা হতে পারে, যার যাবতীয় খরচ ও দায় আপনার উপর বর্তাবে।</p>';
- if(encs.length)h+='<p><strong>সংযুক্তি:</strong></p><p>'+encs.map((e,i)=>(i+1)+'. '+esc(e)).join('<br>')+'</p>';
+ if(encs.length)h+='<p><strong>সংযুক্তি:</strong> '+encs.map((e,i)=>(i+1)+'. '+esc(e)).join(' &nbsp;;&nbsp; ')+'</p>';
  h+='<p>ধন্যবাদান্তে,</p>';
  h+='<div class="siggrid"><div>'
    +'<div class="sigline">নোটিশদাতার স্বাক্ষর</div>'
@@ -315,9 +337,9 @@ function render(){
      +'</p></div>';
  }
  h+='</div>';
- h+='<p style="margin-top:30px"><strong>সাক্ষীগণ:</strong></p>';
+ h+='<p class="witness-title"><strong>সাক্ষীগণ:</strong></p>';
  h+='<div class="siggrid">'+witnessBlock(1,'w1')+witnessBlock(2,'w2')+'</div>';
- if(v('copyTo'))h+='<p style="margin-top:26px"><strong>অনুলিপি:</strong><br>'+esc(v('copyTo')).replace(/\n/g,'<br>')+'</p>';
+ if(v('copyTo'))h+='<p class="copyto"><strong>অনুলিপি:</strong><br>'+esc(v('copyTo')).replace(/\n/g,' &nbsp;;&nbsp; ')+'</p>';
  $('preview').innerHTML=h;
 }
 document.getElementById('form').addEventListener('input',render);
@@ -326,6 +348,24 @@ $('copyBtn').addEventListener('click',async()=>{
  catch(e){$('copyBtn').textContent='কপি করা যায়নি';}
  setTimeout(()=>$('copyBtn').textContent='লেখা কপি করুন',2200);
 });
+
+// Fit-to-one-A4-page: measure at print width, scale down slightly only if needed.
+// Floor of 0.80 keeps text readable; extremely long user text may then flow to page 2.
+function fitForPrint(){
+ const pv=$('preview');
+ pv.style.zoom='';
+ pv.classList.add('fit-measure');
+ const printablePx=277*96/25.4; // A4 height minus 10mm top+bottom margins
+ const h=pv.scrollHeight;
+ pv.classList.remove('fit-measure');
+ if(h>printablePx){
+   const scale=Math.max(0.80,printablePx/h);
+   pv.style.zoom=scale;
+ }
+}
+function printNotice(){fitForPrint();window.print();}
+window.addEventListener('beforeprint',fitForPrint);
+window.addEventListener('afterprint',()=>{$('preview').style.zoom='';});
 render();
 </script>
 </body>
